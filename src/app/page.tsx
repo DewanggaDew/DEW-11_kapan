@@ -4,7 +4,7 @@ import { YourPlans } from "./your-plans";
 
 export default function Home() {
   return (
-    <div className="relative w-full">
+    <div className="relative min-h-screen w-full">
       <Doodles />
       <main className="relative mx-auto w-full max-w-md px-6 py-8">
         <header className="mb-6">

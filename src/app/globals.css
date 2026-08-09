@@ -126,6 +126,36 @@ body::before {
   }
 }
 
+/* Three dots inked one after another — the one sign that work is in flight. */
+@utility inkdots {
+  & > span {
+    animation: inkdot 1.1s ease-in-out infinite;
+  }
+  & > span:nth-child(2) {
+    animation-delay: 0.18s;
+  }
+  & > span:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > span {
+      animation: none;
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes inkdot {
+  0%,
+  55%,
+  100% {
+    opacity: 0.3;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
 /* The faint version that appears under the pen before you commit. */
 @utility circled-hint {
   position: relative;

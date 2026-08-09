@@ -6,6 +6,7 @@ import { formatDate, formatDateLong, formatHour, monthLabel } from "@/lib/date";
 import { hoursOf } from "@/lib/event";
 import { cellKey } from "@/lib/cells";
 import { missingLabel, rankSlots } from "@/lib/overlap";
+import { Doodles } from "../../doodles";
 import { EventClient } from "./event-client";
 import { EventNav } from "./event-nav";
 import { LockButton, UndoButton } from "./finalize-controls";
@@ -67,91 +68,94 @@ export default async function EventPage({
       : null;
 
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-12 md:max-w-3xl">
-      <EventNav eventId={event.id} />
+    <div className="relative min-h-screen w-full">
+      <Doodles />
+      <main className="relative mx-auto w-full max-w-md px-6 py-12 md:max-w-3xl">
+        <EventNav eventId={event.id} />
 
-      {settled && (
-        <section className="mb-8">
-          <p className="text-[10px] uppercase tracking-[0.28em] text-sage">
-            it&apos;s settled
-          </p>
-          <p className="mt-3 font-hand text-4xl leading-tight">
-            {formatDateLong(settled.date)}
-          </p>
-          <p className="mt-1 font-hand text-4xl leading-tight">
-            {formatHour(settled.hour)}
-            <span className="ml-2 text-lg text-pencil">WIB</span>
-          </p>
-          <span aria-hidden className="rule-sketch mt-3 block w-40 text-sage" />
-          <div className="mt-4">
-            <UndoButton eventId={event.id} />
+        {settled && (
+          <section className="mb-8">
+            <p className="text-[10px] uppercase tracking-[0.28em] text-sage">
+              it&apos;s settled
+            </p>
+            <p className="mt-3 font-hand text-4xl leading-tight">
+              {formatDateLong(settled.date)}
+            </p>
+            <p className="mt-1 font-hand text-4xl leading-tight">
+              {formatHour(settled.hour)}
+              <span className="ml-2 text-lg text-pencil">WIB</span>
+            </p>
+            <span aria-hidden className="rule-sketch mt-3 block w-40 text-sage" />
+            <div className="mt-4">
+              <UndoButton eventId={event.id} />
+            </div>
+          </section>
+        )}
+
+        <article className="sketch-box bg-raised px-7 py-8 md:px-10 md:py-9">
+          <h1 className="mt-3 text-3xl leading-tight">{event.title}</h1>
+          <span aria-hidden className="rule-sketch mt-3 block w-32 text-ink/70" />
+
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+            <p className="font-hand text-lg">
+              {formatHour(event.startHour)}–{formatHour(event.endHour)}
+              <span className="ml-2 text-sm text-pencil">WIB</span>
+            </p>
+            <p className="text-lg uppercase tracking-[0.22em] font-hand">
+              {months}
+            </p>
           </div>
-        </section>
-      )}
 
-      <article className="sketch-box bg-raised px-7 py-8 md:px-10 md:py-9">
-        <h1 className="mt-3 text-3xl leading-tight">{event.title}</h1>
-        <span aria-hidden className="rule-sketch mt-3 block w-32 text-ink/70" />
+          <EventClient
+            eventId={event.id}
+            dates={event.dates}
+            hours={hours}
+            roster={roster.map((p) => ({ id: p.id, name: p.name }))}
+            marksByParticipant={marksByParticipant}
+            readOnly={settled !== null}
+          />
+        </article>
 
-        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
-          <p className="font-hand text-lg">
-            {formatHour(event.startHour)}–{formatHour(event.endHour)}
-            <span className="ml-2 text-sm text-pencil">WIB</span>
-          </p>
-          <p className="text-lg uppercase tracking-[0.22em] font-hand">
-            {months}
-          </p>
-        </div>
+        {!settled && best.length > 0 && (
+          <section className="mt-8">
+            <p className="text-[10px] uppercase tracking-[0.28em] text-pencil">
+              best so far
+            </p>
+            <ol className="mt-3 flex flex-col gap-2.5 md:grid md:grid-cols-3 md:gap-3">
+              {best.map((slot, i) => (
+                <li
+                  key={cellKey(slot.date, slot.hour)}
+                  style={{ rotate: `${(i % 2 ? 1 : -1) * 0.4}deg` }}
+                  className="sketch-tag border-[1.5px] border-ink/40 bg-raised px-4 py-3"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-hand text-lg">
+                      {formatDate(slot.date)}, {formatHour(slot.hour)}
+                    </span>
+                    <span className="shrink-0 text-[11px] tracking-[0.14em] text-pencil">
+                      {slot.free.length}/{roster.length}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between gap-3">
+                    <p className="text-xs italic text-pencil">
+                      {missingLabel(slot.missing)}
+                    </p>
+                    <LockButton
+                      eventId={event.id}
+                      date={slot.date}
+                      hour={slot.hour}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
-        <EventClient
-          eventId={event.id}
-          dates={event.dates}
-          hours={hours}
-          roster={roster.map((p) => ({ id: p.id, name: p.name }))}
-          marksByParticipant={marksByParticipant}
-          readOnly={settled !== null}
-        />
-      </article>
-
-      {!settled && best.length > 0 && (
-        <section className="mt-8">
-          <p className="text-[10px] uppercase tracking-[0.28em] text-pencil">
-            best so far
-          </p>
-          <ol className="mt-3 flex flex-col gap-2.5 md:grid md:grid-cols-3 md:gap-3">
-            {best.map((slot, i) => (
-              <li
-                key={cellKey(slot.date, slot.hour)}
-                style={{ rotate: `${(i % 2 ? 1 : -1) * 0.4}deg` }}
-                className="sketch-tag border-[1.5px] border-ink/40 bg-raised px-4 py-3"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-hand text-lg">
-                    {formatDate(slot.date)}, {formatHour(slot.hour)}
-                  </span>
-                  <span className="shrink-0 text-[11px] tracking-[0.14em] text-pencil">
-                    {slot.free.length}/{roster.length}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex items-center justify-between gap-3">
-                  <p className="text-xs italic text-pencil">
-                    {missingLabel(slot.missing)}
-                  </p>
-                  <LockButton
-                    eventId={event.id}
-                    date={slot.date}
-                    hour={slot.hour}
-                  />
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <p className="mt-5 px-1 text-xs italic text-pencil">
-        *all times are Jakarta wall clock.
-      </p>
-    </main>
+        <p className="mt-5 px-1 text-xs italic text-pencil">
+          *all times are Jakarta wall clock.
+        </p>
+      </main>
+    </div>
   );
 }

@@ -150,14 +150,40 @@ export function NewEventForm() {
         <p className="text-sm italic text-clay">*{state.error}</p>
       )}
 
+      {/* Pending keeps the solid fill and moves: a button that fades the moment
+          you press it reads as dead, not busy — and the wait here covers the
+          insert *and* the trip to the new page. Only nothing-circled goes pale. */}
       <button
         type="submit"
         disabled={pending || selected.size === 0}
-        className="sketch-tag -rotate-[0.6deg] border-[1.5px] border-ink bg-ink px-4 py-2.5 font-hand text-lg text-paper shadow-[3px_3px_0_var(--pencil)] transition-transform hover:-rotate-0 disabled:border-faint disabled:bg-transparent disabled:text-pencil disabled:shadow-none"
+        className={[
+          "sketch-tag -rotate-[0.6deg] border-[1.5px] px-4 py-2.5 font-hand text-lg transition-transform",
+          selected.size === 0
+            ? "border-faint bg-transparent text-pencil shadow-none"
+            : "border-ink bg-ink text-paper shadow-[3px_3px_0_var(--pencil)] enabled:hover:-rotate-0",
+        ].join(" ")}
       >
-        {pending ? "Creating…" : "Create it"}
+        {pending ? (
+          <>
+            Creating
+            <Dots />
+          </>
+        ) : (
+          "Create it"
+        )}
       </button>
     </form>
+  );
+}
+
+/** Motion, so a pending button is visibly working rather than just stuck. */
+function Dots() {
+  return (
+    <span aria-hidden className="inkdots">
+      <span>.</span>
+      <span>.</span>
+      <span>.</span>
+    </span>
   );
 }
 

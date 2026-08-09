@@ -7,6 +7,7 @@ import { hoursOf } from "@/lib/event";
 import { cellKey } from "@/lib/cells";
 import { missingLabel, rankSlots } from "@/lib/overlap";
 import { EventClient } from "./event-client";
+import { EventNav } from "./event-nav";
 import { LockButton, UndoButton } from "./finalize-controls";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +68,8 @@ export default async function EventPage({
 
   return (
     <main className="mx-auto w-full max-w-md px-6 py-12 md:max-w-3xl">
+      <EventNav eventId={event.id} />
+
       {settled && (
         <section className="mb-8">
           <p className="text-[10px] uppercase tracking-[0.28em] text-sage">

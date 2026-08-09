@@ -67,6 +67,19 @@ export function addDays(date: string, days: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+/** First day of the month `months` away from `date`. */
+export function addMonths(date: string, months: number): string {
+  const dt = parse(date);
+  dt.setUTCDate(1);
+  dt.setUTCMonth(dt.getUTCMonth() + months);
+  return dt.toISOString().slice(0, 10);
+}
+
+export function daysInMonth(date: string): number {
+  const dt = parse(date);
+  return new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+}
+
 /** 0 = Monday, 6 = Sunday. */
 export function weekdayIndex(date: string): number {
   return (parse(date).getUTCDay() + 6) % 7;

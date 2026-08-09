@@ -2,11 +2,18 @@
 
 import { useActionState, useState } from "react";
 import { createEvent, type ActionState } from "./actions";
-import { addDays, formatHour, monthLabel, todayWIB, weekdayIndex } from "@/lib/date";
+import {
+  addDays,
+  addMonths,
+  daysInMonth,
+  formatHour,
+  monthLabel,
+  todayWIB,
+  weekdayIndex,
+} from "@/lib/date";
 import { MAX_DATES } from "@/lib/event";
 
 const WEEKDAY_HEADS = ["M", "T", "W", "T", "F", "S", "S"];
-const WEEKS = 6;
 
 export function NewEventForm() {
   const [state, action, pending] = useActionState<ActionState, FormData>(
@@ -16,9 +23,16 @@ export function NewEventForm() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const today = todayWIB();
-  const gridStart = addDays(today, -weekdayIndex(today));
-  const days = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(gridStart, i));
+  const firstMonth = addMonths(today, 0);
+  const [month, setMonth] = useState(firstMonth);
+
+  const leading = weekdayIndex(month);
+  const filled = leading + daysInMonth(month);
+  const days = Array.from({ length: Math.ceil(filled / 7) * 7 }, (_, i) =>
+    i >= leading && i < filled ? addDays(month, i - leading) : null,
+  );
   const atLimit = selected.size >= MAX_DATES;
+  const selectedHere = [...selected].filter((d) => d.slice(0, 7) === month.slice(0, 7)).length;
 
   function toggle(date: string) {
     setSelected((prev) => {
@@ -32,12 +46,12 @@ export function NewEventForm() {
   const sorted = [...selected].sort();
 
   return (
-    <form action={action} className="flex flex-col gap-10">
+    <form action={action} className="flex flex-col gap-6">
       {sorted.map((date) => (
         <input key={date} type="hidden" name="date" value={date} />
       ))}
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-2">
         <Step n={1} label="What are we doing?" />
         <div>
           <input
@@ -54,28 +68,40 @@ export function NewEventForm() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-2">
         <Step
           n={2}
           label="Which days might work?"
           note={`${selected.size}/${MAX_DATES} circled`}
         />
-        <p className="text-[10px] uppercase tracking-[0.22em] text-pencil">
-          {monthLabel(gridStart)}
-          {monthLabel(days[days.length - 1]) !== monthLabel(gridStart) &&
-            ` — ${monthLabel(days[days.length - 1])}`}
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <MonthArrow
+            label="Previous month"
+            disabled={month <= firstMonth}
+            onClick={() => setMonth(addMonths(month, -1))}
+          >
+            ‹
+          </MonthArrow>
+          <p className="font-hand text-base text-ink">{monthLabel(month)}</p>
+          <MonthArrow
+            label="Next month"
+            onClick={() => setMonth(addMonths(month, 1))}
+          >
+            ›
+          </MonthArrow>
+        </div>
 
-        <div className="grid grid-cols-7 gap-x-1 gap-y-2.5 text-center">
+        <div className="grid grid-cols-7 gap-x-1 gap-y-1 text-center">
           {WEEKDAY_HEADS.map((head, i) => (
             <div
               key={i}
-              className="pb-1 text-[10px] uppercase tracking-[0.2em] text-pencil"
+              className="text-[10px] uppercase tracking-[0.2em] text-pencil"
             >
               {head}
             </div>
           ))}
-          {days.map((date) => {
+          {days.map((date, i) => {
+            if (!date) return <div key={`pad-${i}`} className="h-9" />;
             const past = date < today;
             const isSelected = selected.has(date);
             const disabled = past || (atLimit && !isSelected);
@@ -87,7 +113,7 @@ export function NewEventForm() {
                 disabled={disabled}
                 onClick={() => toggle(date)}
                 className={[
-                  "flex aspect-square items-center justify-center font-hand text-[15px] leading-none transition-colors",
+                  "mx-auto flex h-9 w-9 items-center justify-center font-hand text-[15px] leading-none transition-colors",
                   past
                     ? "hatch cursor-default text-pencil/50"
                     : isSelected
@@ -97,18 +123,20 @@ export function NewEventForm() {
                         : "circled-hint text-ink-soft hover:text-ink",
                 ].join(" ")}
               >
-                {day === 1 ? `1/${Number(date.slice(5, 7))}` : day}
+                {day}
               </button>
             );
           })}
         </div>
 
-        <p className="text-xs italic text-pencil">
+        <p className="text-[11px] italic text-pencil">
           *ring every day that could work — the more, the easier this gets.
+          {selected.size > selectedHere &&
+            ` (${selected.size - selectedHere} circled in other months)`}
         </p>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-2">
         <Step n={3} label="Between what hours?" />
         <div className="flex items-center gap-2.5 font-hand">
           <HourSelect name="startHour" defaultValue={9} from={0} to={23} />
@@ -125,7 +153,7 @@ export function NewEventForm() {
       <button
         type="submit"
         disabled={pending || selected.size === 0}
-        className="sketch-tag -rotate-[0.6deg] border-[1.5px] border-ink bg-ink px-4 py-3 font-hand text-lg text-paper shadow-[3px_3px_0_var(--pencil)] transition-transform hover:-rotate-0 disabled:border-faint disabled:bg-transparent disabled:text-pencil disabled:shadow-none"
+        className="sketch-tag -rotate-[0.6deg] border-[1.5px] border-ink bg-ink px-4 py-2.5 font-hand text-lg text-paper shadow-[3px_3px_0_var(--pencil)] transition-transform hover:-rotate-0 disabled:border-faint disabled:bg-transparent disabled:text-pencil disabled:shadow-none"
       >
         {pending ? "Creating…" : "Create it"}
       </button>
@@ -156,6 +184,35 @@ function Step({
         </span>
       )}
     </div>
+  );
+}
+
+function MonthArrow({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={[
+        "px-2 py-0.5 font-hand text-lg leading-none transition-colors",
+        disabled
+          ? "text-faint"
+          : "circled-soft text-ink-soft hover:text-ink",
+      ].join(" ")}
+    >
+      {children}
+    </button>
   );
 }
 

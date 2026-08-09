@@ -30,7 +30,7 @@ export function YourPlans() {
   if (plans.length === 0) return null;
 
   return (
-    <section className="mt-14">
+    <section className="mt-9">
       <p className="text-[10px] uppercase tracking-[0.28em] text-pencil">
         your plans
       </p>

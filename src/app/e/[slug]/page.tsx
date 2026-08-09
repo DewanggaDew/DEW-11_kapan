@@ -1,8 +1,13 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { events } from "@/db/schema";
-import { formatDate, formatHour } from "@/lib/date";
+import { events, marks, participants } from "@/db/schema";
+import { formatDate, formatDateLong, formatHour, monthLabel } from "@/lib/date";
+import { hoursOf } from "@/lib/event";
+import { cellKey } from "@/lib/cells";
+import { missingLabel, rankSlots } from "@/lib/overlap";
+import { EventClient } from "./event-client";
+import { LockButton, UndoButton } from "./finalize-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -18,23 +23,136 @@ export default async function EventPage({
 
   if (!event) notFound();
 
-  return (
-    <main className="mx-auto w-full max-w-md px-5 py-10">
-      <h1 className="text-2xl font-bold tracking-tight">{event.title}</h1>
-      <p className="mt-1 text-sm opacity-60">
-        {formatHour(event.startHour)}–{formatHour(event.endHour)} WIB
-      </p>
+  const roster = await db
+    .select()
+    .from(participants)
+    .where(eq(participants.eventId, event.id));
 
-      <ul className="mt-6 flex flex-wrap gap-2">
-        {event.dates.map((date) => (
-          <li
-            key={date}
-            className="rounded-md border border-black/10 px-2.5 py-1 text-sm dark:border-white/15"
-          >
-            {formatDate(date)}
-          </li>
-        ))}
-      </ul>
+  const allMarks = roster.length
+    ? await db
+        .select()
+        .from(marks)
+        .where(
+          inArray(
+            marks.participantId,
+            roster.map((p) => p.id),
+          ),
+        )
+    : [];
+
+  const marksByParticipant: Record<string, string[]> = {};
+  for (const mark of allMarks) {
+    (marksByParticipant[mark.participantId] ??= []).push(
+      cellKey(mark.date, mark.hour),
+    );
+  }
+
+  const hours = hoursOf(event.startHour, event.endHour);
+  const best = rankSlots(event.dates, hours, roster, marksByParticipant).slice(
+    0,
+    3,
+  );
+
+  // Which month(s) the grid rows live in — the rows themselves only have room
+  // for the day number on a phone.
+  const firstMonth = monthLabel(event.dates[0]);
+  const lastMonth = monthLabel(event.dates[event.dates.length - 1]);
+  const months =
+    firstMonth === lastMonth ? firstMonth : `${firstMonth} — ${lastMonth}`;
+
+  const settled =
+    event.finalizedDate !== null && event.finalizedHour !== null
+      ? { date: event.finalizedDate, hour: event.finalizedHour }
+      : null;
+
+  return (
+    <main className="mx-auto w-full max-w-md px-6 py-12 md:max-w-3xl">
+      {settled && (
+        <section className="mb-8">
+          <p className="text-[10px] uppercase tracking-[0.28em] text-sage">
+            it&apos;s settled
+          </p>
+          <p className="mt-3 font-hand text-4xl leading-tight">
+            {formatDateLong(settled.date)}
+          </p>
+          <p className="mt-1 font-hand text-4xl leading-tight">
+            {formatHour(settled.hour)}
+            <span className="ml-2 text-lg text-pencil">WIB</span>
+          </p>
+          <span aria-hidden className="rule-sketch mt-3 block w-40 text-sage" />
+          <div className="mt-4">
+            <UndoButton eventId={event.id} />
+          </div>
+        </section>
+      )}
+
+      <article className="sketch-box bg-raised px-7 py-8 md:px-10 md:py-9">
+        <p className="text-[10px] uppercase tracking-[0.28em] text-pencil">
+          the plan
+        </p>
+
+        <h1 className="mt-3 text-3xl leading-tight">{event.title}</h1>
+        <span aria-hidden className="rule-sketch mt-3 block w-32 text-ink/70" />
+
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+          <p className="font-hand text-lg">
+            {formatHour(event.startHour)}–{formatHour(event.endHour)}
+            <span className="ml-2 text-sm text-pencil">WIB</span>
+          </p>
+          <p className="text-[10px] uppercase tracking-[0.22em] text-pencil">
+            {months}
+          </p>
+        </div>
+
+        <EventClient
+          eventId={event.id}
+          dates={event.dates}
+          hours={hours}
+          roster={roster.map((p) => ({ id: p.id, name: p.name }))}
+          marksByParticipant={marksByParticipant}
+          readOnly={settled !== null}
+        />
+      </article>
+
+      {!settled && best.length > 0 && (
+        <section className="mt-8">
+          <p className="text-[10px] uppercase tracking-[0.28em] text-pencil">
+            best so far
+          </p>
+          <ol className="mt-3 flex flex-col gap-2.5 md:grid md:grid-cols-3 md:gap-3">
+            {best.map((slot, i) => (
+              <li
+                key={cellKey(slot.date, slot.hour)}
+                style={{ rotate: `${(i % 2 ? 1 : -1) * 0.4}deg` }}
+                className="sketch-tag border-[1.5px] border-ink/40 bg-raised px-4 py-3"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-hand text-lg">
+                    {formatDate(slot.date)}, {formatHour(slot.hour)}
+                  </span>
+                  <span className="shrink-0 text-[11px] tracking-[0.14em] text-pencil">
+                    {slot.free.length}/{roster.length}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-3">
+                  <p className="text-xs italic text-pencil">
+                    {missingLabel(slot.missing)}
+                  </p>
+                  <LockButton
+                    eventId={event.id}
+                    date={slot.date}
+                    hour={slot.hour}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <p className="mt-5 px-1 text-xs italic text-pencil">
+        *all times are Jakarta wall clock.
+      </p>
     </main>
   );
 }

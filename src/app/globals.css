@@ -1,26 +1,141 @@
 @import "tailwindcss";
 
+/*
+ * Conceptual sketch: ink on paper. Everything is neutral by default — the two
+ * pastels are the only colour in the app and each has exactly one job. Sage
+ * marks what you picked, clay marks what went wrong. Nothing else gets colour.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #f3f0e8;
+  --paper-raised: #fbf9f4;
+  --ink: #1b1a17;
+  --ink-soft: #524f48;
+  --pencil: #8c887e;
+  --faint: #d6d1c4;
+  --sage: #77946f;
+  --clay: #a45749;
+  --grain: 0.05;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: #171613;
+    --paper-raised: #201e1a;
+    --ink: #eae5da;
+    --ink-soft: #b6b1a5;
+    --pencil: #837e73;
+    --faint: #3b3833;
+    --sage: #9cb894;
+    --clay: #d3897a;
+    --grain: 0.08;
   }
 }
 
+@theme inline {
+  --color-paper: var(--paper);
+  --color-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-pencil: var(--pencil);
+  --color-faint: var(--faint);
+  --color-sage: var(--sage);
+  --color-clay: var(--clay);
+
+  --font-hand: var(--font-comico), "Comic Sans MS", cursive;
+  --font-serif: var(--font-zodiak), Georgia, serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+}
+
+/* Paper grain. Sits over everything, touches nothing. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: var(--grain);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  body::before {
+    mix-blend-mode: screen;
+  }
+}
+
+/* A box whose corners were drawn by a wobbling hand. For large surfaces. */
+@utility sketch-box {
+  border: 1.5px solid var(--ink);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+/* The same idea, dialled down — readable at chip and button size. */
+@utility sketch-tag {
+  border-radius: 14px 22px 12px 20px / 20px 12px 22px 14px;
+}
+
+/* Pencil shading, for areas that are out of play. */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--faint) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* A pen line ruled freehand. Takes its colour from the text colour. */
+@utility rule-sketch {
+  height: 7px;
+  background-color: currentColor;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='7' viewBox='0 0 120 7'%3E%3Cpath d='M1 4.4C14 1.8 26 5.6 39 3.6s25-3.2 38-1.1 27 3.9 42 1.6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-size: 120px 7px;
+  mask-repeat: repeat-x;
+}
+
+/* Something circled on the page, the way you'd ring a date on a calendar. */
+@utility circled {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -3px -1px;
+    border: 2px solid var(--sage);
+    border-radius: 47% 53% 50% 50% / 54% 47% 53% 46%;
+    transform: rotate(-6deg);
+    pointer-events: none;
+  }
+}
+
+/* A neutral ring, for marks that are decoration rather than a choice. */
+@utility circled-soft {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -3px -1px;
+    border: 1.5px solid var(--pencil);
+    border-radius: 51% 49% 48% 52% / 47% 53% 46% 54%;
+    transform: rotate(5deg);
+    pointer-events: none;
+  }
+}
+
+/* The faint version that appears under the pen before you commit. */
+@utility circled-hint {
+  position: relative;
+  &:hover::after {
+    content: "";
+    position: absolute;
+    inset: -3px -1px;
+    border: 1.5px solid var(--faint);
+    border-radius: 52% 48% 47% 53% / 46% 54% 47% 53%;
+    transform: rotate(4deg);
+    pointer-events: none;
+  }
 }

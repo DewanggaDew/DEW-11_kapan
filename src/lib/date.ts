@@ -6,6 +6,29 @@
  */
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS_LONG = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+const MONTHS_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 const MONTHS = [
   "Jan",
   "Feb",
@@ -73,21 +96,13 @@ export function dayLabel(date: string): string {
 /** "August 2026" */
 export function monthLabel(date: string): string {
   const dt = parse(date);
-  const full = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-  return `${full[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+  return `${MONTHS_LONG[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+}
+
+/** "Saturday 15 August" */
+export function formatDateLong(date: string): string {
+  const dt = parse(date);
+  return `${WEEKDAYS_LONG[weekdayIndex(date)]} ${dt.getUTCDate()} ${MONTHS_LONG[dt.getUTCMonth()]}`;
 }
 
 /** "19:00" */

@@ -32,58 +32,69 @@ export function NewEventForm() {
   const sorted = [...selected].sort();
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form action={action} className="flex flex-col gap-10">
       {sorted.map((date) => (
         <input key={date} type="hidden" name="date" value={date} />
       ))}
 
-      <label className="flex flex-col gap-2">
-        <span className="text-sm font-medium">What are we doing?</span>
-        <input
-          name="title"
-          required
-          maxLength={80}
-          placeholder="Futsal, dinner, whatever"
-          className="rounded-lg border border-black/15 bg-transparent px-3 py-2.5 outline-none focus:border-black/50 dark:border-white/20 dark:focus:border-white/60"
-        />
-      </label>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm font-medium">Which days might work?</span>
-          <span className="text-xs opacity-60">
-            {selected.size}/{MAX_DATES}
-          </span>
+      <section className="flex flex-col gap-3">
+        <Step n={1} label="What are we doing?" />
+        <div>
+          <input
+            name="title"
+            required
+            maxLength={80}
+            placeholder="Futsal, dinner, whatever"
+            className="peer w-full bg-transparent px-1 pb-1.5 font-hand text-xl outline-none placeholder:text-pencil/70"
+          />
+          <span
+            aria-hidden
+            className="rule-sketch block text-ink/70 peer-focus:text-sage"
+          />
         </div>
-        <p className="text-xs opacity-60">
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <Step
+          n={2}
+          label="Which days might work?"
+          note={`${selected.size}/${MAX_DATES} circled`}
+        />
+        <p className="text-[10px] uppercase tracking-[0.22em] text-pencil">
           {monthLabel(gridStart)}
           {monthLabel(days[days.length - 1]) !== monthLabel(gridStart) &&
-            ` – ${monthLabel(days[days.length - 1])}`}
+            ` — ${monthLabel(days[days.length - 1])}`}
         </p>
 
-        <div className="grid grid-cols-7 gap-1 text-center">
+        <div className="grid grid-cols-7 gap-x-1 gap-y-2.5 text-center">
           {WEEKDAY_HEADS.map((head, i) => (
-            <div key={i} className="pb-1 text-xs opacity-50">
+            <div
+              key={i}
+              className="pb-1 text-[10px] uppercase tracking-[0.2em] text-pencil"
+            >
               {head}
             </div>
           ))}
           {days.map((date) => {
             const past = date < today;
             const isSelected = selected.has(date);
+            const disabled = past || (atLimit && !isSelected);
             const day = Number(date.slice(8));
             return (
               <button
                 key={date}
                 type="button"
-                disabled={past || (atLimit && !isSelected)}
+                disabled={disabled}
                 onClick={() => toggle(date)}
                 className={[
-                  "aspect-square rounded-md text-sm transition-colors",
+                  "flex aspect-square items-center justify-center font-hand text-[15px] leading-none transition-colors",
                   past
-                    ? "cursor-default opacity-25"
+                    ? "hatch cursor-default text-pencil/50"
                     : isSelected
-                      ? "bg-foreground text-background font-semibold"
-                      : "border border-black/10 hover:border-black/40 disabled:opacity-30 disabled:hover:border-black/10 dark:border-white/15 dark:hover:border-white/50 dark:disabled:hover:border-white/15",
+                      ? "circled text-ink"
+                      : disabled
+                        ? "text-faint"
+                        : "circled-hint text-ink-soft hover:text-ink",
                 ].join(" ")}
               >
                 {day === 1 ? `1/${Number(date.slice(5, 7))}` : day}
@@ -91,30 +102,60 @@ export function NewEventForm() {
             );
           })}
         </div>
-      </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Between what hours?</span>
-        <div className="flex items-center gap-2">
+        <p className="text-xs italic text-pencil">
+          *ring every day that could work — the more, the easier this gets.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <Step n={3} label="Between what hours?" />
+        <div className="flex items-center gap-2.5 font-hand">
           <HourSelect name="startHour" defaultValue={9} from={0} to={23} />
-          <span className="opacity-50">to</span>
+          <span className="text-pencil">to</span>
           <HourSelect name="endHour" defaultValue={23} from={1} to={24} />
-          <span className="text-sm opacity-60">WIB</span>
+          <span className="text-sm text-pencil">WIB</span>
         </div>
-      </div>
+      </section>
 
       {state.error && (
-        <p className="text-sm text-red-600 dark:text-red-400">{state.error}</p>
+        <p className="text-sm italic text-clay">*{state.error}</p>
       )}
 
       <button
         type="submit"
         disabled={pending || selected.size === 0}
-        className="rounded-lg bg-foreground px-4 py-3 font-medium text-background disabled:opacity-40"
+        className="sketch-tag -rotate-[0.6deg] border-[1.5px] border-ink bg-ink px-4 py-3 font-hand text-lg text-paper shadow-[3px_3px_0_var(--pencil)] transition-transform hover:-rotate-0 disabled:border-faint disabled:bg-transparent disabled:text-pencil disabled:shadow-none"
       >
-        {pending ? "Creating…" : "Create"}
+        {pending ? "Creating…" : "Create it"}
       </button>
     </form>
+  );
+}
+
+function Step({
+  n,
+  label,
+  note,
+}: {
+  n: number;
+  label: string;
+  note?: string;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="flex items-baseline gap-2.5 font-hand text-[17px]">
+        <span className="circled-soft shrink-0 px-[3px] text-sm text-ink-soft">
+          {n}
+        </span>
+        {label}
+      </span>
+      {note && (
+        <span className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-pencil">
+          {note}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -133,10 +174,10 @@ function HourSelect({
     <select
       name={name}
       defaultValue={defaultValue}
-      className="rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/50 dark:border-white/20 dark:focus:border-white/60"
+      className="sketch-tag border-[1.5px] border-ink/60 bg-transparent px-3 py-2 outline-none focus:border-sage"
     >
       {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((hour) => (
-        <option key={hour} value={hour} className="bg-background">
+        <option key={hour} value={hour} className="bg-paper font-hand">
           {formatHour(hour)}
         </option>
       ))}

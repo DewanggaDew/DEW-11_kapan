@@ -90,10 +90,6 @@ export default async function EventPage({
       )}
 
       <article className="sketch-box bg-raised px-7 py-8 md:px-10 md:py-9">
-        <p className="text-[10px] uppercase tracking-[0.28em] text-pencil">
-          the plan
-        </p>
-
         <h1 className="mt-3 text-3xl leading-tight">{event.title}</h1>
         <span aria-hidden className="rule-sketch mt-3 block w-32 text-ink/70" />
 
@@ -102,7 +98,7 @@ export default async function EventPage({
             {formatHour(event.startHour)}–{formatHour(event.endHour)}
             <span className="ml-2 text-sm text-pencil">WIB</span>
           </p>
-          <p className="text-[10px] uppercase tracking-[0.22em] text-pencil">
+          <p className="text-lg uppercase tracking-[0.22em] font-hand">
             {months}
           </p>
         </div>

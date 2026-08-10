@@ -11,7 +11,7 @@ import { Doodles } from "../../doodles";
  * replacing a blank screen.
  */
 
-/** Enough of a grid to read as one; the real one is 1–14 dates by 1–24 hours. */
+/** Enough of a grid to read as one; the real one is 1–14 dates by 1–14 hours. */
 const ROWS = 5;
 const COLUMNS = 12;
 
@@ -20,7 +20,7 @@ export default function Loading() {
     <div className="relative min-h-screen w-full">
       {/* Seeded, so these are the very same scribbles the page itself draws. */}
       <Doodles />
-      <main className="relative mx-auto w-full max-w-md px-6 py-12 md:max-w-3xl">
+      <main className="relative mx-auto w-full max-w-md px-6 py-12 sm:max-w-xl md:max-w-3xl">
         <nav className="mb-8 flex items-baseline justify-between gap-4">
           {/* Real, not a placeholder — the way out should work while you wait. */}
           <Link
@@ -52,20 +52,20 @@ export default function Loading() {
 
             {/* Mirrors AvailabilityGrid: same gutter, row height and hairlines. */}
             <div
-              className="-mx-7 grid gap-y-[3px] [--gutter:44px] sm:mx-0 md:gap-y-1 md:[--gutter:92px]"
+              className="-mx-7 grid gap-y-[3px] [--gutter:64px] sm:mx-0 sm:gap-y-1 sm:[--gutter:116px]"
               style={{
                 gridTemplateColumns: `var(--gutter) repeat(${COLUMNS}, minmax(0, 1fr))`,
               }}
             >
               {Array.from({ length: ROWS }, (_, row) => (
                 <Fragment key={row}>
-                  <div className="flex items-center justify-end pr-2 md:pr-3">
-                    <div className="h-3.5 w-8 rounded-sm bg-faint md:w-16" />
+                  <div className="flex items-center justify-end pr-2 sm:pr-3">
+                    <div className="h-3.5 w-12 rounded-sm bg-faint sm:w-24" />
                   </div>
                   {Array.from({ length: COLUMNS }, (_, column) => (
                     <div
                       key={column}
-                      className="h-[26px] border-[0.5px] border-faint md:h-8.5"
+                      className="h-7.5 border-[0.5px] border-faint sm:h-8.5"
                     />
                   ))}
                 </Fragment>

@@ -70,7 +70,9 @@ export default async function EventPage({
   return (
     <div className="relative min-h-screen w-full">
       <Doodles />
-      <main className="relative mx-auto w-full max-w-md px-6 py-12 md:max-w-3xl">
+      {/* The card widens at `sm` too: the grid gives up its breakout margin
+          there, so without a step it would get narrower as the screen grew. */}
+      <main className="relative mx-auto w-full max-w-md px-6 py-12 sm:max-w-xl md:max-w-3xl">
         <EventNav eventId={event.id} />
 
         {settled && (

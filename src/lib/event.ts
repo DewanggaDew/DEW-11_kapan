@@ -7,6 +7,9 @@ export const newId = customAlphabet("23456789abcdefghijkmnpqrstuvwxyz", 8);
 
 export const MAX_DATES = 14;
 
+/** The grid spends a column per hour, and 14 is all a phone has room for. */
+export const MAX_HOURS = 14;
+
 export const createEventSchema = z
   .object({
     title: z.string().trim().min(1, "Give it a name").max(80),
@@ -19,6 +22,10 @@ export const createEventSchema = z
   })
   .refine((v) => v.endHour > v.startHour, {
     message: "End time must be after start time",
+    path: ["endHour"],
+  })
+  .refine((v) => v.endHour - v.startHour <= MAX_HOURS, {
+    message: `Keep it to ${MAX_HOURS} hours or less`,
     path: ["endHour"],
   });
 

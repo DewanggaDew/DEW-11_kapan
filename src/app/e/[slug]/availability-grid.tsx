@@ -5,11 +5,15 @@ import { cellKey } from "@/lib/cells";
 import { dayLabel, formatHour, weekdayLabel } from "@/lib/date";
 
 /**
- * The date gutter is a CSS variable so it can widen with the layout: 44px on a
- * phone (at the 14-date x 14-hour maximum on a 390px screen that still leaves
- * ~21px per cell — see the breakout margin on the root, which reclaims the
- * card's padding), and 92px from `md`, where the card itself goes wide enough
- * to spell the whole date out.
+ * The date gutter is a CSS variable so it can widen with the layout. Both
+ * widths are measured, not guessed: a label that wraps stretches its whole row
+ * taller than the cells in it and spills out past the edge of the card, so the
+ * gutter has to hold the widest label the font can draw, plus its own padding.
+ * Comico's worst cases are "Mon 20" at 13px (52.6px, +8px padding) on a phone,
+ * and "Mon 20 Mar" at 15px (100px, +12px) from `sm`, where the card goes wide
+ * enough to spell the month out. At the 14-date x 14-hour maximum on a 390px
+ * screen the phone gutter still leaves ~20px per cell — see the breakout
+ * margin on the root, which reclaims the card's padding.
  */
 const COLUMNS = (hours: number) =>
   `var(--gutter) repeat(${hours}, minmax(0, 1fr))`;
@@ -97,7 +101,7 @@ export function AvailabilityGrid({
   }
 
   return (
-    <div className="-mx-7 select-none [--gutter:44px] sm:mx-0 md:[--gutter:92px]">
+    <div className="-mx-7 select-none [--gutter:64px] sm:mx-0 sm:[--gutter:116px]">
       <div className="grid items-end" style={{ gridTemplateColumns: columns }}>
         <div />
         {hours.map((hour, i) => (
@@ -106,10 +110,10 @@ export function AvailabilityGrid({
             className="pb-1.5 text-center leading-none text-pencil"
           >
             {/* Cramped on a phone, spelt out once there is room for it. */}
-            <span className="text-[9px] md:hidden">
+            <span className="text-[9px] sm:hidden">
               {i % TICK === 0 ? formatHour(hour).slice(0, 2) : ""}
             </span>
-            <span className="hidden text-[11px] tracking-[0.06em] md:inline">
+            <span className="hidden text-[11px] tracking-[0.06em] sm:inline">
               {i % TICK === 0 ? formatHour(hour) : ""}
             </span>
           </div>
@@ -117,7 +121,7 @@ export function AvailabilityGrid({
       </div>
 
       <div
-        className={`grid gap-y-[3px] md:gap-y-1 ${readOnly ? "" : "cursor-pointer"}`}
+        className={`grid gap-y-[3px] sm:gap-y-1 ${readOnly ? "" : "cursor-pointer"}`}
         style={{ gridTemplateColumns: columns, touchAction: "none" }}
         onPointerDown={handleDown}
         onPointerMove={handleMove}
@@ -152,12 +156,14 @@ function Row({
 }) {
   return (
     <>
-      <div className="flex items-center justify-end pr-2 leading-none md:pr-3">
-        <span className="font-hand text-[13px] text-ink-soft md:text-[15px]">
+      <div className="flex items-center justify-end pr-2 leading-none sm:pr-3">
+        {/* Never wraps: a second line would stretch the row taller than its own
+            cells and push the label out past the edge of the card. */}
+        <span className="font-hand text-[13px] whitespace-nowrap text-ink-soft sm:text-[15px]">
           <span className="text-pencil">{weekdayLabel(date)}</span>{" "}
           {/* The month only fits — and is only worth repeating — when wide. */}
-          <span className="md:hidden">{dayLabel(date).split(" ")[0]}</span>
-          <span className="hidden md:inline">{dayLabel(date)}</span>
+          <span className="sm:hidden">{dayLabel(date).split(" ")[0]}</span>
+          <span className="hidden sm:inline">{dayLabel(date)}</span>
         </span>
       </div>
       {hours.map((hour, i) => {
@@ -170,7 +176,7 @@ function Row({
             key={hour}
             data-date={date}
             data-hour={hour}
-            className="h-[26px] md:h-8.5"
+            className="h-7.5 sm:h-8.5"
             style={{
               backgroundColor:
                 share > 0

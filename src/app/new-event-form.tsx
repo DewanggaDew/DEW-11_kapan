@@ -11,7 +11,7 @@ import {
   todayWIB,
   weekdayIndex,
 } from "@/lib/date";
-import { MAX_DATES } from "@/lib/event";
+import { MAX_DATES, MAX_HOURS } from "@/lib/event";
 
 const WEEKDAY_HEADS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -21,6 +21,8 @@ export function NewEventForm() {
     {},
   );
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [startHour, setStartHour] = useState(9);
+  const [endHour, setEndHour] = useState(23);
 
   const today = todayWIB();
   const firstMonth = addMonths(today, 0);
@@ -41,6 +43,12 @@ export function NewEventForm() {
       else if (next.size < MAX_DATES) next.add(date);
       return next;
     });
+  }
+
+  /** Moving the start drags the end along rather than leaving an illegal span. */
+  function pickStart(hour: number) {
+    setStartHour(hour);
+    setEndHour(Math.min(Math.max(endHour, hour + 1), hour + MAX_HOURS, 24));
   }
 
   const sorted = [...selected].sort();
@@ -137,11 +145,29 @@ export function NewEventForm() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <Step n={3} label="Between what hours?" />
+        <Step
+          n={3}
+          label="Between what hours?"
+          note={`${endHour - startHour}/${MAX_HOURS} hours`}
+        />
         <div className="flex items-center gap-2.5 font-hand">
-          <HourSelect name="startHour" defaultValue={9} from={0} to={23} />
+          <HourSelect
+            name="startHour"
+            value={startHour}
+            onChange={pickStart}
+            from={0}
+            to={23}
+          />
           <span className="text-pencil">to</span>
-          <HourSelect name="endHour" defaultValue={23} from={1} to={24} />
+          {/* The grid gets a column per hour, so the span it can draw is what
+              the end select offers — there is no invalid choice to make. */}
+          <HourSelect
+            name="endHour"
+            value={endHour}
+            onChange={setEndHour}
+            from={startHour + 1}
+            to={Math.min(24, startHour + MAX_HOURS)}
+          />
           <span className="text-sm text-pencil">WIB</span>
         </div>
       </section>
@@ -244,19 +270,22 @@ function MonthArrow({
 
 function HourSelect({
   name,
-  defaultValue,
+  value,
+  onChange,
   from,
   to,
 }: {
   name: string;
-  defaultValue: number;
+  value: number;
+  onChange: (hour: number) => void;
   from: number;
   to: number;
 }) {
   return (
     <select
       name={name}
-      defaultValue={defaultValue}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
       className="sketch-tag border-[1.5px] border-ink/60 bg-transparent px-3 py-2 outline-none focus:border-sage"
     >
       {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((hour) => (

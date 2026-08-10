@@ -66,15 +66,20 @@ export function EventClient({
     setMine(new Set(marksByParticipant[me.id] ?? []));
   }
 
-  const commit = useCallback(() => {
-    if (!me) return;
-    const cells = [...mine].map(parseCellKey);
-    startSaving(async () => {
-      const result = await saveAvailability(eventId, me.id, cells);
-      setStatus("error" in result ? result.error : "saved");
-      if (!("error" in result)) router.refresh();
-    });
-  }, [eventId, me, mine, router]);
+  // A drag commits on pointerup, a render later, so it can just read `mine`.
+  // A tap changes and commits in the same tick, and has to pass its own set.
+  const commit = useCallback(
+    (next?: Set<string>) => {
+      if (!me) return;
+      const cells = [...(next ?? mine)].map(parseCellKey);
+      startSaving(async () => {
+        const result = await saveAvailability(eventId, me.id, cells);
+        setStatus("error" in result ? result.error : "saved");
+        if (!("error" in result)) router.refresh();
+      });
+    },
+    [eventId, me, mine, router],
+  );
 
   if (!me && !readOnly) {
     return <JoinForm eventId={eventId} onJoined={remember} />;
@@ -84,7 +89,9 @@ export function EventClient({
     <div className="mt-7">
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <p className="text-[10px] uppercase tracking-[0.22em] text-pencil">
-          {readOnly ? "how it landed" : "drag to mark when you're free"}
+          {readOnly
+            ? "how it landed"
+            : "drag to mark when you're free — or tap a day"}
         </p>
         <p className="font-hand text-[13px] text-ink-soft">
           {saving ? "saving…" : (status ?? me?.name)}

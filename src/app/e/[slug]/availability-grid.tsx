@@ -38,7 +38,8 @@ export function AvailabilityGrid({
   others: Map<string, number>;
   otherCount: number;
   onChange: (next: Set<string>) => void;
-  onCommit: () => void;
+  /** Takes the new set when the change and the save happen in the same tick. */
+  onCommit: (next?: Set<string>) => void;
   readOnly?: boolean;
 }) {
   const columns = COLUMNS(hours.length);
@@ -83,6 +84,24 @@ export function AvailabilityGrid({
     else next.delete(key);
     touched.current = true;
     onChange(next);
+  }
+
+  /**
+   * A whole day at once, for the common "I'm free all Saturday" case that is
+   * otherwise a drag from one end of the row to the other. Full row clears it,
+   * anything less fills it — so a half-marked day takes one tap, not two.
+   */
+  function toggleDate(date: string) {
+    if (readOnly) return;
+    const keys = hours.map((hour) => cellKey(date, hour));
+    const filling = !keys.every((key) => mine.has(key));
+    const next = new Set(mine);
+    for (const key of keys) {
+      if (filling) next.add(key);
+      else next.delete(key);
+    }
+    onChange(next);
+    onCommit(next);
   }
 
   function handleDown(e: React.PointerEvent) {
@@ -134,6 +153,8 @@ export function AvailabilityGrid({
             mine={mine}
             others={others}
             otherCount={otherCount}
+            onToggleDate={toggleDate}
+            readOnly={readOnly}
           />
         ))}
       </div>
@@ -147,25 +168,49 @@ function Row({
   mine,
   others,
   otherCount,
+  onToggleDate,
+  readOnly,
 }: {
   date: string;
   hours: number[];
   mine: Set<string>;
   others: Map<string, number>;
   otherCount: number;
+  onToggleDate: (date: string) => void;
+  readOnly: boolean;
 }) {
+  const allMine = hours.every((hour) => mine.has(cellKey(date, hour)));
+
   return (
     <>
-      <div className="flex items-center justify-end pr-2 leading-none sm:pr-3">
+      {/* The date doubles as the handle for its own row. The ring on hover is
+          the same one the create form puts under a date you're about to pick,
+          so the gesture is one you've already been taught. */}
+      <button
+        type="button"
+        disabled={readOnly}
+        aria-pressed={allMine}
+        title="Mark the whole day"
+        onClick={() => onToggleDate(date)}
+        className="flex items-center justify-end pr-2 leading-none sm:pr-3"
+      >
         {/* Never wraps: a second line would stretch the row taller than its own
             cells and push the label out past the edge of the card. */}
-        <span className="font-hand text-[13px] whitespace-nowrap text-ink-soft sm:text-[15px]">
+        <span
+          className={`font-hand text-[13px] whitespace-nowrap transition-colors sm:text-[15px] ${
+            readOnly
+              ? "text-ink-soft"
+              : allMine
+                ? "text-ink"
+                : "circled-hint text-ink-soft hover:text-ink"
+          }`}
+        >
           <span className="text-pencil">{weekdayLabel(date)}</span>{" "}
           {/* The month only fits — and is only worth repeating — when wide. */}
           <span className="sm:hidden">{dayLabel(date).split(" ")[0]}</span>
           <span className="hidden sm:inline">{dayLabel(date)}</span>
         </span>
-      </div>
+      </button>
       {hours.map((hour, i) => {
         const key = cellKey(date, hour);
         const painted = mine.has(key);

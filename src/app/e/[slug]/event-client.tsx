@@ -105,7 +105,7 @@ export function EventClient({
       <p className="mt-3 text-xs italic text-pencil">
         {otherCount === 0
           ? "*nobody else yet — send them the link."
-          : `*outlined is you, shading is the other ${otherCount === 1 ? "person" : `${otherCount} people`}.`}
+          : `*filled in is you, green shading is the other ${otherCount === 1 ? "person" : `${otherCount} people`}.`}
       </p>
     </div>
   );

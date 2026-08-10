@@ -163,7 +163,7 @@ function Row({
       {hours.map((hour, i) => {
         const key = cellKey(date, hour);
         const painted = mine.has(key);
-        // Fill says how many others can make it; the outline says whether you can.
+        // Sage says how many others can make it; the ink wash says whether you can.
         const share = otherCount > 0 ? (others.get(key) ?? 0) / otherCount : 0;
         return (
           <div
@@ -176,6 +176,11 @@ function Row({
                 share > 0
                   ? `color-mix(in srgb, var(--sage) ${Math.round(15 + share * 70)}%, transparent)`
                   : "transparent",
+              // Your own pick is a wash *over* the sage, so a filled cell still
+              // shows how many others can make it.
+              backgroundImage: painted
+                ? "linear-gradient(color-mix(in srgb, var(--ink) 24%, transparent) 0 100%)"
+                : undefined,
               border: painted
                 ? "1.5px solid var(--ink)"
                 : "0.5px solid var(--faint)",

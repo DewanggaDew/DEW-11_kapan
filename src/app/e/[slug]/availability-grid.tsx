@@ -12,8 +12,12 @@ import { dayLabel, formatHour, weekdayLabel } from "@/lib/date";
  * Comico's worst cases are "Mon 20" at 13px (52.6px, +8px padding) on a phone,
  * and "Mon 20 Mar" at 15px (100px, +12px) from `sm`, where the card goes wide
  * enough to spell the month out. At the 14-date x 14-hour maximum on a 390px
- * screen the phone gutter still leaves ~20px per cell — see the breakout
- * margin on the root, which reclaims the card's padding.
+ * screen the phone gutter still leaves ~21px per cell.
+ *
+ * Below `sm` there is no card in the way, so the breakout margin on the root
+ * takes back most of the page padding — but deliberately not all of it. Undoing
+ * the full 24px puts the grid's border box exactly on the screen edge on any
+ * viewport up to `max-w-md`, which reads as clipped rather than as full-bleed.
  */
 const COLUMNS = (hours: number) =>
   `var(--gutter) repeat(${hours}, minmax(0, 1fr))`;
@@ -120,7 +124,7 @@ export function AvailabilityGrid({
   }
 
   return (
-    <div className="-mx-7 select-none [--gutter:64px] sm:mx-0 sm:[--gutter:116px]">
+    <div className="-mx-4 select-none [--gutter:72px] sm:mx-0 sm:[--gutter:116px]">
       <div className="grid items-end" style={{ gridTemplateColumns: columns }}>
         <div />
         {hours.map((hour, i) => (

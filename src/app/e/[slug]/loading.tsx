@@ -35,7 +35,7 @@ export default function Loading() {
           />
         </nav>
 
-        <article className="sketch-box bg-raised px-7 py-8 md:px-10 md:py-9">
+        <article className="sm:sketch-box sm:bg-raised sm:px-7 sm:py-8 md:px-10 md:py-9">
           <div aria-hidden className="animate-pulse motion-reduce:animate-none">
             <div className="mt-3 h-9 w-2/3 rounded-sm bg-faint" />
             <span className="rule-sketch mt-3 block w-32 text-faint" />
@@ -52,7 +52,7 @@ export default function Loading() {
 
             {/* Mirrors AvailabilityGrid: same gutter, row height and hairlines. */}
             <div
-              className="-mx-7 grid gap-y-[3px] [--gutter:64px] sm:mx-0 sm:gap-y-1 sm:[--gutter:116px]"
+              className="-mx-4 grid gap-y-[3px] [--gutter:72px] sm:mx-0 sm:gap-y-1 sm:[--gutter:116px]"
               style={{
                 gridTemplateColumns: `var(--gutter) repeat(${COLUMNS}, minmax(0, 1fr))`,
               }}

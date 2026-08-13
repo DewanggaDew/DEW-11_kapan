@@ -94,7 +94,11 @@ export default async function EventPage({
           </section>
         )}
 
-        <article className="sketch-box bg-raised px-7 py-8 md:px-10 md:py-9">
+        {/* No card on a phone. The drawn box is decoration, and its border and
+            padding cost the grid ~48px of the little width a phone has — on
+            that screen a usable selector beats a nice frame around a cramped
+            one. From `sm` there is room for both. */}
+        <article className="sm:sketch-box sm:bg-raised sm:px-7 sm:py-8 md:px-10 md:py-9">
           <h1 className="mt-3 text-3xl leading-tight">{event.title}</h1>
           <span aria-hidden className="rule-sketch mt-3 block w-32 text-ink/70" />
 
